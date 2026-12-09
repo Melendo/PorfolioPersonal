@@ -42,5 +42,13 @@
     ],
     "excerpt": "Con los cambios de paradigma que ha generado la inteligencia artificial en el ámbito del software, una de las cualidades más importantes en los desarrolladores es mantener ordenado todo aquello que se va generando.",
     "content": "blog/importancia-del-orden.md"
+  },
+  {
+    "slug": "mi-experiencia-con-homeservers",
+    "title": "Mi experiencia con HomeServers",
+    "date": "2026-12-09",
+    "tags": [],
+    "excerpt": "Escribe aquí una brebe descripción de la entrada...",
+    "content": "blog/mi-experiencia-con-homeservers.md"
   }
 ]
