@@ -47,7 +47,7 @@
     "slug": "mi-experiencia-con-homeservers",
     "title": "Mi experiencia con HomeServers",
     "date": "2026-12-09",
-    "tags": [],
+    "tags": ["Homeservers", "Linux", "Cacharreo"],
     "excerpt": "Por aquí hablo de la experiencia y cronología de los diferentes servidores que me he ido montando a lo largo del tiempo y como los he ido gestionando.",
     "content": "blog/mi-experiencia-con-homeservers.md"
   }
