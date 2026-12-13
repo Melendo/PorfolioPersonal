@@ -711,8 +711,7 @@ function renderMarkdown(markdown, currentRoute) {
   const lines = String(markdown).replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
   let paragraph = [];
-  let listItems = [];
-  let listType = null;
+  let listStack = [];
   let codeLines = [];
   let inCode = false;
 
@@ -722,12 +721,19 @@ function renderMarkdown(markdown, currentRoute) {
     paragraph = [];
   };
 
+  const renderListNode = (listNode) => {
+    const tag = listNode.type === 'ol' ? 'ol' : 'ul';
+    const itemsHtml = listNode.items.map((item) => {
+      const childrenHtml = item.children.map(renderListNode).join('');
+      return `<li>${inlineFormat(item.text, currentRoute)}${childrenHtml}</li>`;
+    }).join('');
+    return `<${tag}>${itemsHtml}</${tag}>`;
+  };
+
   const flushList = () => {
-    if (!listItems.length) return;
-    const tag = listType === 'ol' ? 'ol' : 'ul';
-    blocks.push(`<${tag}>${listItems.map((item) => `<li>${inlineFormat(item, currentRoute)}</li>`).join('')}</${tag}>`);
-    listItems = [];
-    listType = null;
+    if (!listStack.length) return;
+    blocks.push(renderListNode(listStack[0]));
+    listStack = [];
   };
 
   for (const rawLine of lines) {
@@ -775,19 +781,45 @@ function renderMarkdown(markdown, currentRoute) {
       continue;
     }
 
-    if (/^[-*]\s+/.test(line)) {
+    const listMatch = line.match(/^([ \t]*)([-*]|\d+\.)\s+(.*)$/);
+    if (listMatch) {
       flushParagraph();
-      if (listType && listType !== 'ul') flushList();
-      listType = 'ul';
-      listItems.push(line.replace(/^[-*]\s+/, ''));
-      continue;
-    }
+      const [, rawIndent, marker, itemText] = listMatch;
+      const indent = rawIndent.replace(/\t/g, '    ').length;
+      const itemType = /^\d+\./.test(marker) ? 'ol' : 'ul';
+      const newItem = { text: itemText, children: [] };
 
-    if (/^\d+\.\s+/.test(line)) {
-      flushParagraph();
-      if (listType && listType !== 'ol') flushList();
-      listType = 'ol';
-      listItems.push(line.replace(/^\d+\.\s+/, ''));
+      if (!listStack.length) {
+        listStack.push({ indent, type: itemType, items: [newItem] });
+        continue;
+      }
+
+      while (listStack.length > 1 && indent < listStack[listStack.length - 1].indent) {
+        listStack.pop();
+      }
+
+      const currentList = listStack[listStack.length - 1];
+
+      if (indent > currentList.indent) {
+        const parentItem = currentList.items[currentList.items.length - 1];
+        const childList = { indent, type: itemType, items: [newItem] };
+        parentItem.children.push(childList);
+        listStack.push(childList);
+      } else if (currentList.type !== itemType) {
+        if (listStack.length === 1) {
+          flushList();
+          listStack.push({ indent, type: itemType, items: [newItem] });
+        } else {
+          listStack.pop();
+          const parentList = listStack[listStack.length - 1];
+          const parentItem = parentList.items[parentList.items.length - 1];
+          const siblingList = { indent, type: itemType, items: [newItem] };
+          parentItem.children.push(siblingList);
+          listStack.push(siblingList);
+        }
+      } else {
+        currentList.items.push(newItem);
+      }
       continue;
     }
 
